@@ -1,7 +1,8 @@
 import React from 'react';
-import { CheckCircle2, Mail, MessageSquareHeart, Send } from 'lucide-react';
+import { CheckCircle2, MessageSquareHeart, Send } from 'lucide-react';
 import { SOCIAL_LINKS } from '@jessica-barranco/shared';
 import { Reveal } from '../../components/Reveal.view.jsx';
+import { SocialIcon } from '../../components/SocialIcon.view.jsx';
 import { useHablemos } from './useHablemos.hook.js';
 
 export function HablemosView() {
@@ -31,16 +32,18 @@ export function HablemosView() {
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#FFBF08]">
                 Síguenos en redes oficiales
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {SOCIAL_LINKS.map((s) => (
                   <a
                     key={s.id}
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-[#FFBF08] hover:text-[#072C45]"
+                    title={`${s.label} (${s.handle})`}
+                    aria-label={`${s.label} — ${s.handle}`}
+                    className="touch-target inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/12 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:scale-105 hover:border-[#FFBF08] hover:bg-[#FFBF08] hover:text-[#072C45]"
                   >
-                    <Mail className="h-3.5 w-3.5" />
+                    <SocialIcon id={s.id} className="h-4 w-4 shrink-0" />
                     <span>{s.label}</span>
                   </a>
                 ))}

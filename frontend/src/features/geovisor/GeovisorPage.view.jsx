@@ -159,7 +159,7 @@ export default function GeovisorPageView() {
             selectedId={selectedId}
             onSelect={setSelectedId}
             routeCoords={RUTA_TURISTICA_BARRANCO}
-            defaultEngine="leaflet"
+            defaultEngine="maplibre"
             heightClass="h-full"
           />
         </div>

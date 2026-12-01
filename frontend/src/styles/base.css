@@ -156,6 +156,14 @@ dialog::backdrop {
   font-weight: 900;
 }
 
+.barranco-pin.barranco-pin-compact {
+  padding: 4px;
+  gap: 0;
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

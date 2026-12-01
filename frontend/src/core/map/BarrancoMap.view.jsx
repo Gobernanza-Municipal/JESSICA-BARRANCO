@@ -3,11 +3,19 @@ import { BarrancoLeafletMapView } from './BarrancoLeafletMap.view.jsx';
 import { BarrancoMapLibreView } from './BarrancoMapLibre.view.jsx';
 
 export function BarrancoMapView(props) {
-  const [engine, setEngine] = useState(props.defaultEngine || 'leaflet');
+  const [engine, setEngine] = useState(props.defaultEngine || 'maplibre');
+  const [showLabels, setShowLabels] = useState(true);
+
+  const sharedProps = {
+    ...props,
+    showLabels,
+    onToggleLabels: () => setShowLabels((v) => !v),
+    onSwitchEngine: setEngine
+  };
 
   if (engine === 'maplibre') {
-    return <BarrancoMapLibreView {...props} onSwitchEngine={setEngine} />;
+    return <BarrancoMapLibreView {...sharedProps} />;
   }
 
-  return <BarrancoLeafletMapView {...props} onSwitchEngine={setEngine} />;
+  return <BarrancoLeafletMapView {...sharedProps} />;
 }

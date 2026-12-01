@@ -1,24 +1,60 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Map as MapLibreMap, NavigationControl, Marker } from 'maplibre-gl';
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Layers, Map as MapIcon, RotateCw, Grid2x2 } from 'lucide-react';
 import {
   BARRANCO_CENTER,
-  BARRANCO_DISTRICT_BOUNDARY,
-  BARRANCO_ZONA_MONUMENTAL_BOUNDARY
+  BARRANCO_DISTRICT_BOUNDARY
 } from '@jessica-barranco/shared';
 import { getBarrancoMapStyle } from './map.tiles.js';
 import {
   buildBoundariesGeoJSON,
   buildRouteGeoJSON,
-  build3DLandmarksGeoJSON,
   createBarrancoPinElement
 } from './map.layers.js';
+import { createThreeBarrancoObrasLayer } from './map.three.layer.js';
+import { MapEngineToolbar } from './MapEngineToolbar.view.jsx';
+import {
+  MapBoundaryLegend,
+  MapDrawOverlay,
+  MapRecenterBar,
+  useDrawPoints
+} from './MapOverlays.view.jsx';
 
-const BOUNDARIES = [
-  { id: 'distrito', label: 'Distrito de Barranco', color: '#FFBF08', coords: BARRANCO_DISTRICT_BOUNDARY },
-  { id: 'monumental', label: 'Zona Monumental', color: '#CD621C', coords: BARRANCO_ZONA_MONUMENTAL_BOUNDARY }
+const DISTRICT_BOUNDARIES = [
+  { id: 'distrito', label: 'Distrito de Barranco', color: '#FFBF08', coords: BARRANCO_DISTRICT_BOUNDARY }
 ];
+
+function buildDrawnGeoJSON(points = []) {
+  const features = [];
+  if (points.length >= 2) {
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'line' },
+      geometry: {
+        type: 'LineString',
+        coordinates: points.map(([lat, lng]) => [lng, lat])
+      }
+    });
+  }
+  points.forEach(([lat, lng], idx) => {
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'point', label: `P${idx + 1}` },
+      geometry: {
+        type: 'Point',
+        coordinates: [lng, lat]
+      }
+    });
+  });
+  return { type: 'FeatureCollection', features };
+}
+
+function fitBarrancoBounds(map, pitch = 58) {
+  if (!map || !BARRANCO_DISTRICT_BOUNDARY.length) return;
+  const bounds = new LngLatBounds();
+  BARRANCO_DISTRICT_BOUNDARY.forEach(([lat, lng]) => bounds.extend([lng, lat]));
+  map.fitBounds(bounds, { padding: 36, pitch, bearing: pitch > 0 ? -18 : 0, duration: 850, maxZoom: 15.6 });
+}
 
 export function BarrancoMapLibreView({
   markers,
@@ -26,61 +62,130 @@ export function BarrancoMapLibreView({
   onSelect,
   routeCoords = null,
   heightClass = 'h-full min-h-[420px]',
+  showLabels = true,
+  onToggleLabels,
   onSwitchEngine
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const threeLayerRef = useRef(null);
   const pinMarkersRef = useRef([]);
   const orbitRafRef = useRef(null);
+  const prevSelectedIdRef = useRef(selectedId);
+  const isDrawingRef = useRef(false);
+  const onSelectRef = useRef(onSelect);
+  const syncDataRef = useRef(null);
+  const styleReadyRef = useRef(false);
+
   const [layerMode, setLayerMode] = useState('hybrid');
+  const [is3D, setIs3D] = useState(true);
   const [isOrbiting, setIsOrbiting] = useState(false);
   const [showBoundaries, setShowBoundaries] = useState(true);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const draw = useDrawPoints();
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  useEffect(() => {
+    isDrawingRef.current = isDrawing;
+    if (containerRef.current) {
+      containerRef.current.style.cursor = isDrawing ? 'crosshair' : '';
+    }
+  }, [isDrawing]);
 
   const syncData = (map) => {
-    if (!map?.isStyleLoaded()) return;
+    if (!map || !styleReadyRef.current) return;
+
+    if (map.getLayer('basemap-hybrid-layer')) {
+      map.setLayoutProperty('basemap-hybrid-layer', 'visibility', layerMode === 'hybrid' ? 'visible' : 'none');
+    }
+    if (map.getLayer('basemap-roads-layer')) {
+      map.setLayoutProperty('basemap-roads-layer', 'visibility', layerMode === 'roads' ? 'visible' : 'none');
+    }
+
     if (!map.getSource('barranco-bounds')) {
       map.addSource('barranco-bounds', { type: 'geojson', data: buildBoundariesGeoJSON([]) });
-      map.addLayer({ id: 'barranco-bounds-fill', type: 'fill', source: 'barranco-bounds', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.14 } });
-      map.addLayer({ id: 'barranco-bounds-line', type: 'line', source: 'barranco-bounds', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [4, 2] } });
+      map.addLayer({
+        id: 'barranco-bounds-fill',
+        type: 'fill',
+        source: 'barranco-bounds',
+        paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.12 }
+      });
+      map.addLayer({
+        id: 'barranco-bounds-line',
+        type: 'line',
+        source: 'barranco-bounds',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [4, 2] }
+      });
     }
+
     if (!map.getSource('barranco-route')) {
       map.addSource('barranco-route', { type: 'geojson', data: buildRouteGeoJSON(null) });
-      map.addLayer({ id: 'barranco-route-line', type: 'line', source: 'barranco-route', paint: { 'line-color': '#DD0E22', 'line-width': 4, 'line-dasharray': [3, 2] } });
-    }
-    if (!map.getSource('barranco-3d')) {
-      map.addSource('barranco-3d', { type: 'geojson', data: build3DLandmarksGeoJSON([]) });
       map.addLayer({
-        id: 'barranco-3d-blocks',
-        type: 'fill-extrusion',
-        source: 'barranco-3d',
+        id: 'barranco-route-line',
+        type: 'line',
+        source: 'barranco-route',
+        paint: { 'line-color': '#DD0E22', 'line-width': 4, 'line-dasharray': [3, 2] }
+      });
+    }
+
+    if (!map.getSource('barranco-drawn')) {
+      map.addSource('barranco-drawn', { type: 'geojson', data: buildDrawnGeoJSON([]) });
+      map.addLayer({
+        id: 'barranco-drawn-line',
+        type: 'line',
+        source: 'barranco-drawn',
+        filter: ['==', ['get', 'kind'], 'line'],
+        paint: { 'line-color': '#38BDF8', 'line-width': 3.5 }
+      });
+      map.addLayer({
+        id: 'barranco-drawn-points',
+        type: 'circle',
+        source: 'barranco-drawn',
+        filter: ['==', ['get', 'kind'], 'point'],
         paint: {
-          'fill-extrusion-color': ['get', 'color'],
-          'fill-extrusion-height': ['get', 'height'],
-          'fill-extrusion-base': 0,
-          'fill-extrusion-opacity': 0.82
+          'circle-radius': 6,
+          'circle-color': '#FFBF08',
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#072C45'
         }
       });
     }
 
-    map.getSource('barranco-bounds')?.setData(buildBoundariesGeoJSON(showBoundaries ? BOUNDARIES : []));
+    if (!map.getLayer('barranco-obras-three-pbr')) {
+      const threeLayer = createThreeBarrancoObrasLayer(markers);
+      threeLayerRef.current = threeLayer;
+      map.addLayer(threeLayer);
+    }
+
+    threeLayerRef.current?.setObras(markers);
+    threeLayerRef.current?.setVisible(is3D);
+    threeLayerRef.current?.setNamesVisible(showLabels);
+
+    map.getSource('barranco-bounds')?.setData(buildBoundariesGeoJSON(showBoundaries ? DISTRICT_BOUNDARIES : []));
     map.getSource('barranco-route')?.setData(buildRouteGeoJSON(routeCoords));
-    map.getSource('barranco-3d')?.setData(build3DLandmarksGeoJSON(markers));
+    map.getSource('barranco-drawn')?.setData(buildDrawnGeoJSON(draw.drawnPoints));
 
     while (pinMarkersRef.current.length) pinMarkersRef.current.pop().remove();
     markers.forEach((item) => {
-      const el = createBarrancoPinElement(item, String(item.id) === String(selectedId));
+      const el = createBarrancoPinElement(item, String(item.id) === String(selectedId), showLabels);
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        onSelect?.(item.id);
+        onSelectRef.current?.(item.id);
       });
       const mk = new Marker({ element: el, anchor: 'bottom' }).setLngLat([item.coords[1], item.coords[0]]).addTo(map);
       pinMarkersRef.current.push(mk);
     });
   };
 
+  syncDataRef.current = syncData;
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return undefined;
+
     const map = new MapLibreMap({
       container: el,
       center: [BARRANCO_CENTER[1], BARRANCO_CENTER[0]],
@@ -94,32 +199,70 @@ export function BarrancoMapLibreView({
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-left');
     mapRef.current = map;
 
-    map.on('load', () => syncData(map));
-    map.on('style.load', () => syncData(map));
+    map.on('load', () => {
+      styleReadyRef.current = true;
+      syncDataRef.current?.(map);
+      fitBarrancoBounds(map, 58);
+    });
+    map.on('style.load', () => {
+      styleReadyRef.current = true;
+      syncDataRef.current?.(map);
+    });
+    map.on('click', (e) => {
+      if (!isDrawingRef.current) return;
+      draw.addPoint(e.lngLat.lat, e.lngLat.lng);
+    });
+
+    const handleResize = () => map.resize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    ro?.observe(el);
 
     return () => {
+      ro?.disconnect();
       if (orbitRafRef.current) cancelAnimationFrame(orbitRafRef.current);
       while (pinMarkersRef.current.length) pinMarkersRef.current.pop().remove();
+      styleReadyRef.current = false;
       map.remove();
       mapRef.current = null;
+      threeLayerRef.current = null;
     };
-  }, []);
+  }, [draw.addPoint]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    map.setStyle(getBarrancoMapStyle(layerMode, false));
+    if (!map || !styleReadyRef.current) return;
+    if (map.getLayer('basemap-hybrid-layer')) {
+      map.setLayoutProperty('basemap-hybrid-layer', 'visibility', layerMode === 'hybrid' ? 'visible' : 'none');
+    }
+    if (map.getLayer('basemap-roads-layer')) {
+      map.setLayoutProperty('basemap-roads-layer', 'visibility', layerMode === 'roads' ? 'visible' : 'none');
+    }
+    map.triggerRepaint();
   }, [layerMode]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     syncData(map);
-    const active = markers.find((m) => String(m.id) === String(selectedId));
-    if (active?.coords) {
-      map.flyTo({ center: [active.coords[1], active.coords[0]], zoom: 16.4, pitch: 60, duration: 900 });
+  }, [markers, selectedId, routeCoords, showBoundaries, showLabels, is3D, draw.drawnPoints]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (prevSelectedIdRef.current !== selectedId) {
+      prevSelectedIdRef.current = selectedId;
+      setIsOrbiting(false);
+      const active = markers.find((m) => String(m.id) === String(selectedId));
+      if (active?.coords) {
+        map.flyTo({
+          center: [active.coords[1], active.coords[0]],
+          zoom: 16.9,
+          pitch: is3D ? 62 : 0,
+          duration: 900
+        });
+      }
     }
-  }, [markers, selectedId, routeCoords, showBoundaries]);
+  }, [selectedId, markers, is3D]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -137,49 +280,60 @@ export function BarrancoMapLibreView({
     };
   }, [isOrbiting]);
 
+  const handleToggle3D = () => {
+    const map = mapRef.current;
+    const next = !is3D;
+    setIs3D(next);
+    setIsOrbiting(false);
+    threeLayerRef.current?.setVisible(next);
+    map?.easeTo({ pitch: next ? 58 : 0, bearing: next ? -18 : 0, duration: 650 });
+  };
+
+  const handleToggleOrbit = () => {
+    const map = mapRef.current;
+    if (!is3D) {
+      setIs3D(true);
+      threeLayerRef.current?.setVisible(true);
+      map?.easeTo({ pitch: 60, duration: 500 });
+    }
+    setIsOrbiting((v) => !v);
+  };
+
+  const handleRecenter = () => {
+    setIsOrbiting(false);
+    fitBarrancoBounds(mapRef.current, is3D ? 58 : 0);
+  };
+
+  const handleToggleSectors = () => {
+    const next = !showBoundaries;
+    setShowBoundaries(next);
+    if (next) handleRecenter();
+  };
+
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl bg-[#072C45] ${heightClass}`}>
-      <div ref={containerRef} className="h-full w-full" aria-label="Geovisor 3D de Barranco" />
-      <div className="pointer-events-auto absolute right-3 top-3 z-20 flex flex-wrap justify-end gap-1.5">
-        <button
-          type="button"
-          onClick={() => setLayerMode((m) => (m === 'roads' ? 'hybrid' : 'roads'))}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#072C45]/90 px-3 py-1.5 text-xs font-extrabold text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md hover:bg-[#126EA1]"
-        >
-          {layerMode === 'roads' ? <Layers className="h-3.5 w-3.5 text-[#FFBF08]" /> : <MapIcon className="h-3.5 w-3.5 text-[#FFBF08]" />}
-          <span>{layerMode === 'roads' ? 'Satélite' : 'Calles'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowBoundaries((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-lg ring-1 ring-white/25 backdrop-blur-md ${
-            showBoundaries ? 'bg-[#FFBF08] text-[#072C45]' : 'bg-[#072C45]/90 text-white'
-          }`}
-        >
-          <Grid2x2 className="h-3.5 w-3.5" />
-          <span>Límites</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsOrbiting((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-lg ring-1 ring-white/25 backdrop-blur-md ${
-            isOrbiting ? 'bg-[#DD0E22] text-white' : 'bg-[#072C45]/90 text-white hover:bg-[#126EA1]'
-          }`}
-        >
-          <RotateCw className={`h-3.5 w-3.5 ${isOrbiting ? 'animate-spin' : ''}`} />
-          <span>Órbita 360°</span>
-        </button>
-        {onSwitchEngine && (
-          <button
-            type="button"
-            onClick={() => onSwitchEngine('leaflet')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#126EA1] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-lg ring-1 ring-white/35 hover:bg-[#0A4366]"
-          >
-            <MapIcon className="h-3.5 w-3.5 text-[#FFBF08]" />
-            <span>Vista 2D</span>
-          </button>
-        )}
-      </div>
+    <div className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#072C45] shadow-xl ${heightClass}`}>
+      <div ref={containerRef} className="absolute inset-0 z-0 h-full w-full" aria-label="Geovisor 3D MapLibre de Barranco" />
+
+      <MapEngineToolbar
+        engine="maplibre"
+        onSwitchEngine={onSwitchEngine}
+        is3D={is3D}
+        onToggle3D={handleToggle3D}
+        isOrbiting={isOrbiting}
+        onToggleOrbit={handleToggleOrbit}
+        showNames={showLabels}
+        onToggleNames={onToggleLabels}
+        showBoundaries={showBoundaries}
+        onToggleSectors={handleToggleSectors}
+        isDrawing={isDrawing}
+        onToggleDrawing={() => setIsDrawing((v) => !v)}
+        layerMode={layerMode}
+        setLayerMode={setLayerMode}
+      />
+
+      <MapBoundaryLegend boundaries={DISTRICT_BOUNDARIES} visible={showBoundaries} />
+      <MapDrawOverlay isDrawing={isDrawing} draw={draw} />
+      <MapRecenterBar onRecenter={handleRecenter} />
     </div>
   );
 }

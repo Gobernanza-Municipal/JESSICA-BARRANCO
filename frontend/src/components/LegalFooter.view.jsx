@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Shield, X } from 'lucide-react';
 import { PORTAL_BRAND, SOCIAL_LINKS } from '@jessica-barranco/shared';
 import { useDialogControl } from '../core/hooks/useDialogFallback.js';
+import { SocialIcon } from './SocialIcon.view.jsx';
 
 export function LegalFooterView() {
   const [legalOpen, setLegalOpen] = useState(false);
@@ -42,15 +43,21 @@ export function LegalFooterView() {
             <p className="text-xs font-extrabold uppercase tracking-wider text-[#FFBF08]">
               Canales oficiales y Transparencia
             </p>
-            <ul className="mt-3 space-y-1.5 text-xs text-sky-100/85">
+            <div className="mt-3 flex flex-wrap gap-2.5">
               {SOCIAL_LINKS.map((s) => (
-                <li key={s.id}>
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="hover:text-[#FFBF08]">
-                    {s.label} — {s.handle}
-                  </a>
-                </li>
+                <a
+                  key={s.id}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${s.label} — ${s.handle}`}
+                  aria-label={`${s.label} — ${s.handle}`}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:scale-105 hover:border-[#FFBF08] hover:bg-[#FFBF08] hover:text-[#072C45]"
+                >
+                  <SocialIcon id={s.id} className="h-4 w-4" />
+                </a>
               ))}
-            </ul>
+            </div>
             <button
               type="button"
               onClick={() => setLegalOpen(true)}
