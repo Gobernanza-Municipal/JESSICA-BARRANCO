@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+**/.env
+*.env
+!.env.example
+backend/data/*.json
+bin/cloudflared.exe
+frontend/assets-originales/
+*.log
+.DS_Store
+Thumbs.db

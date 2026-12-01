@@ -1,0 +1,14 @@
+{
+  "name": "@jessica-barranco/shared",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*"
+  },
+  "author": "Ricardo Alonso Rodriguez Malaver (DNI: 74909613)",
+  "dependencies": {
+    "zod": "^3.24.2"
+  }
+}

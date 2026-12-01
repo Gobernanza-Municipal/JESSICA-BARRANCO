@@ -1,0 +1,167 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+html {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  scroll-padding-top: 5.5rem;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Barra de progreso nativa CSS Scroll-Driven (0 JS) */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--color-barranco-blue),
+    var(--color-barranco-gold),
+    var(--color-barranco-terracotta),
+    var(--color-barranco-crimson)
+  );
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  z-index: 60;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @keyframes growBarrancoProgress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .scroll-progress-bar {
+    animation: growBarrancoProgress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Modern <dialog> nativo con @starting-style y overscroll-behavior */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(94vw, 56rem);
+  max-height: 92dvh;
+}
+
+dialog::backdrop {
+  background: rgba(7, 44, 69, 0.78);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 0.28s ease,
+      display 0.28s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.96);
+    }
+  }
+}
+
+/* Rendimiento 120 FPS y CSS Containment */
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 780px;
+}
+
+.gpu-card {
+  contain: layout style;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.gpu-card:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.snap-carousel {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-barranco-gold) transparent;
+}
+
+.snap-carousel > * {
+  scroll-snap-align: start;
+}
+
+/* Marcadores personalizados del Geovisor */
+.barranco-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 7px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(7, 44, 69, 0.42);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.barranco-pin:hover,
+.barranco-pin.is-selected {
+  transform: scale(1.1) translate3d(0, -3px, 0);
+  box-shadow: 0 12px 26px rgba(7, 44, 69, 0.58);
+}
+
+.barranco-pin-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFBF08;
+  color: #072C45;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

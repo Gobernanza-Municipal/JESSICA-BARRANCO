@@ -1,0 +1,27 @@
+{
+  "name": "jessica-vargas-barranco-portal",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Portal oficial de gestión municipal de Jessica Vargas Gómez — Alcaldesa de Barranco (2023–2026). Barranco, el legado que se vive en sus calles.",
+  "author": "Ricardo Alonso Rodriguez Malaver (DNI: 74909613)",
+  "homepage": "https://github.com/ROMA147258",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=backend run dev",
+    "dev:web": "npm --workspace=frontend run dev",
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "build": "npm --workspace=frontend run build",
+    "test": "vitest run",
+    "lint": "eslint packages/shared/src backend/src frontend/src",
+    "tunnel": "node bin/tunnel.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "vitest": "^3.0.7"
+  }
+}
