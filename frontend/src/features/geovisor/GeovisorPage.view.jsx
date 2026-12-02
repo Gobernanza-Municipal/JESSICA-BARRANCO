@@ -8,7 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen
 } from 'lucide-react';
-import { OBRAS_BARRANCO, RUTA_TURISTICA_BARRANCO } from '@jessica-barranco/shared';
+import { OBRAS_BARRANCO } from '@jessica-barranco/shared';
 import { BarrancoMapView } from '../../core/map/BarrancoMap.view.jsx';
 import { ObraModalView } from '../../components/ObraModal.view.jsx';
 
@@ -158,7 +158,6 @@ export default function GeovisorPageView() {
             markers={OBRAS_BARRANCO}
             selectedId={selectedId}
             onSelect={setSelectedId}
-            routeCoords={RUTA_TURISTICA_BARRANCO}
             defaultEngine="maplibre"
             heightClass="h-full"
           />

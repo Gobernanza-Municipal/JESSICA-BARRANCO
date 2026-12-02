@@ -1,6 +1,5 @@
 import React from 'react';
 import { ArrowUpRight, Compass, MapPin } from 'lucide-react';
-import { RUTA_TURISTICA_BARRANCO } from '@jessica-barranco/shared';
 import { Reveal } from '../../components/Reveal.view.jsx';
 import { BarrancoMapView } from '../../core/map/BarrancoMap.view.jsx';
 import { GeovisorPreviewCard } from '../../components/GeovisorPreviewCard.view.jsx';
@@ -49,7 +48,6 @@ export function ImpactoView() {
                 markers={obras}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
-                routeCoords={RUTA_TURISTICA_BARRANCO}
                 heightClass="h-[440px] sm:h-[500px]"
               />
             </div>

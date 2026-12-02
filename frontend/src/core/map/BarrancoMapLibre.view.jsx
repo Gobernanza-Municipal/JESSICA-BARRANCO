@@ -3,12 +3,13 @@ import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'map
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   BARRANCO_CENTER,
-  BARRANCO_DISTRICT_BOUNDARY
+  BARRANCO_DISTRICT_BOUNDARY,
+  BARRANCO_TOPOEXPORT_2D_URL,
+  BARRANCO_TOPOEXPORT_ROADS_2D_URL
 } from '@jessica-barranco/shared';
 import { getBarrancoMapStyle } from './map.tiles.js';
 import {
   buildBoundariesGeoJSON,
-  buildRouteGeoJSON,
   createBarrancoPinElement
 } from './map.layers.js';
 import { createThreeBarrancoObrasLayer } from './map.three.layer.js';
@@ -60,10 +61,13 @@ export function BarrancoMapLibreView({
   markers,
   selectedId,
   onSelect,
-  routeCoords = null,
   heightClass = 'h-full min-h-[420px]',
   showLabels = true,
   onToggleLabels,
+  showTopo = true,
+  onToggleTopo,
+  showAmbient = true,
+  onToggleAmbient,
   onSwitchEngine
 }) {
   const containerRef = useRef(null);
@@ -121,16 +125,6 @@ export function BarrancoMapLibreView({
       });
     }
 
-    if (!map.getSource('barranco-route')) {
-      map.addSource('barranco-route', { type: 'geojson', data: buildRouteGeoJSON(null) });
-      map.addLayer({
-        id: 'barranco-route-line',
-        type: 'line',
-        source: 'barranco-route',
-        paint: { 'line-color': '#DD0E22', 'line-width': 4, 'line-dasharray': [3, 2] }
-      });
-    }
-
     if (!map.getSource('barranco-drawn')) {
       map.addSource('barranco-drawn', { type: 'geojson', data: buildDrawnGeoJSON([]) });
       map.addLayer({
@@ -154,6 +148,59 @@ export function BarrancoMapLibreView({
       });
     }
 
+    if (!map.getSource('barranco-topo-2d')) {
+      map.addSource('barranco-topo-2d', { type: 'geojson', data: BARRANCO_TOPOEXPORT_2D_URL });
+      map.addSource('barranco-roads-2d', { type: 'geojson', data: BARRANCO_TOPOEXPORT_ROADS_2D_URL });
+      map.addLayer({
+        id: 'barranco-topo-2d-green',
+        type: 'fill',
+        source: 'barranco-topo-2d',
+        filter: ['==', ['get', 'kind'], 'green'],
+        paint: { 'fill-color': '#22C55E', 'fill-opacity': 0.28 }
+      });
+      map.addLayer({
+        id: 'barranco-topo-2d-water',
+        type: 'fill',
+        source: 'barranco-topo-2d',
+        filter: ['==', ['get', 'kind'], 'water'],
+        paint: { 'fill-color': '#38BDF8', 'fill-opacity': 0.55 }
+      });
+      map.addLayer({
+        id: 'barranco-topo-2d-veredas',
+        type: 'line',
+        source: 'barranco-roads-2d',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#CBD5E1', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 5, 17, 13], 'line-opacity': 0.85 }
+      });
+      map.addLayer({
+        id: 'barranco-topo-2d-pistas',
+        type: 'line',
+        source: 'barranco-roads-2d',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#334155', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 17, 8.5], 'line-opacity': 0.9 }
+      });
+      map.addLayer({
+        id: 'barranco-topo-2d-buildings',
+        type: 'fill',
+        source: 'barranco-topo-2d',
+        filter: ['==', ['get', 'kind'], 'building'],
+        paint: { 'fill-color': '#E2E8F0', 'fill-opacity': 0.58, 'fill-outline-color': '#475569' }
+      });
+    }
+
+    const show2DTopo = !is3D && showTopo ? 'visible' : 'none';
+    [
+      'barranco-topo-2d-green',
+      'barranco-topo-2d-water',
+      'barranco-topo-2d-veredas',
+      'barranco-topo-2d-pistas',
+      'barranco-topo-2d-buildings'
+    ].forEach((layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(layerId, 'visibility', show2DTopo);
+      }
+    });
+
     if (!map.getLayer('barranco-obras-three-pbr')) {
       const threeLayer = createThreeBarrancoObrasLayer(markers);
       threeLayerRef.current = threeLayer;
@@ -162,10 +209,11 @@ export function BarrancoMapLibreView({
 
     threeLayerRef.current?.setObras(markers);
     threeLayerRef.current?.setVisible(is3D);
+    threeLayerRef.current?.setTopoVisible(showTopo);
+    threeLayerRef.current?.setAmbientVisible(showAmbient);
     threeLayerRef.current?.setNamesVisible(showLabels);
 
     map.getSource('barranco-bounds')?.setData(buildBoundariesGeoJSON(showBoundaries ? DISTRICT_BOUNDARIES : []));
-    map.getSource('barranco-route')?.setData(buildRouteGeoJSON(routeCoords));
     map.getSource('barranco-drawn')?.setData(buildDrawnGeoJSON(draw.drawnPoints));
 
     while (pinMarkersRef.current.length) pinMarkersRef.current.pop().remove();
@@ -244,7 +292,7 @@ export function BarrancoMapLibreView({
     const map = mapRef.current;
     if (!map) return;
     syncData(map);
-  }, [markers, selectedId, routeCoords, showBoundaries, showLabels, is3D, draw.drawnPoints]);
+  }, [markers, selectedId, showBoundaries, showLabels, showTopo, showAmbient, is3D, draw.drawnPoints]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -323,6 +371,10 @@ export function BarrancoMapLibreView({
         onToggleOrbit={handleToggleOrbit}
         showNames={showLabels}
         onToggleNames={onToggleLabels}
+        showTopo={showTopo}
+        onToggleTopo={onToggleTopo}
+        showAmbient={showAmbient}
+        onToggleAmbient={onToggleAmbient}
         showBoundaries={showBoundaries}
         onToggleSectors={handleToggleSectors}
         isDrawing={isDrawing}

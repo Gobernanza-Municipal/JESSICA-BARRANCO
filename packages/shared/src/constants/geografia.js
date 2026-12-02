@@ -127,3 +127,30 @@ export const RUTA_TURISTICA_BARRANCO = [
   [-12.1501, -77.0252],
   [-12.1481, -77.0229]
 ];
+
+/**
+ * Modelos urbanos 3D (GLB) y huellas 2D (GeoJSON) generados a partir de las
+ * carpetas TopoExport A35A34 (Barranco Sur) y F5056B (Barranco Norte).
+ */
+export const BARRANCO_TOPOEXPORT_2D_URL = '/models/topoexport/barranco-topoexport-2d.geojson';
+export const BARRANCO_TOPOEXPORT_ROADS_2D_URL = '/models/topoexport/barranco-roads-2d.geojson';
+export const BARRANCO_TOPOEXPORT_STREETSCAPE_URL = '/models/topoexport/barranco-streetscape.glb';
+
+export const BARRANCO_TOPOEXPORT_TILES = [
+  {
+    id: 'barranco-sur-a35a34',
+    label: 'Barranco Sur · Zona Monumental (TopoExport A35A34)',
+    glbUrl: '/models/topoexport/barranco-sur-a35a34.glb',
+    origin: [-12.153976, -77.024734],
+    scaleXZ: [0.9985, 0.9992],
+    bounds: { west: -77.0252, south: -12.1546, east: -77.0165, north: -12.1422 }
+  },
+  {
+    id: 'barranco-norte-f5056b',
+    label: 'Barranco Norte · Eje Grau–Malecón (TopoExport F5056B)',
+    glbUrl: '/models/topoexport/barranco-norte-f5056b.glb',
+    origin: [-12.142702, -77.027775],
+    scaleXZ: [0.9985, 0.9992],
+    bounds: { west: -77.0282, south: -12.1432, east: -77.0135, north: -12.1363 }
+  }
+];

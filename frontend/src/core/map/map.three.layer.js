@@ -3,6 +3,8 @@ import { MercatorCoordinate } from 'maplibre-gl';
 import { createPalette } from './map.three.parts.js';
 import { buildThreeBarrancoObra } from './map.three.obras.js';
 import { createSkyEnvironment } from './map.three.env.js';
+import { loadTopoExport3DTiles } from './map.three.topoexport.js';
+import { createThreeAmbientEntry } from './map.three.ambient.js';
 
 function initThreeScene(map, gl) {
   const camera = new THREE.Camera();
@@ -63,14 +65,29 @@ function renderGroupEntry(st, mapMat, entry) {
   entry.group.visible = false;
 }
 
+function boundsIntersect(tb, b) {
+  if (!tb) return true;
+  return (
+    tb.east >= b.getWest() &&
+    tb.west <= b.getEast() &&
+    tb.north >= b.getSouth() &&
+    tb.south <= b.getNorth()
+  );
+}
+
 function renderThreeFrame(st, gl, options) {
-  if (!st.visible) return;
+  if (!st.visible && !st.ambientVisible) return;
   const rawMatrix = options?.defaultProjectionData?.mainMatrix ?? options?.modelViewProjectionMatrix ?? options;
   if (!st.renderer || !st.scene || !st.camera || !rawMatrix) return;
 
   const t = (performance.now() - st.startMs) / 1000;
-  if (st.palette?.waterTex) st.palette.waterTex.offset.y = -(t * 0.24) % 1;
-  for (let i = 0; i < st.anims.length; i += 1) st.anims[i](t);
+  if (st.visible) {
+    if (st.palette?.waterTex) st.palette.waterTex.offset.y = -(t * 0.24) % 1;
+    for (let i = 0; i < st.anims.length; i += 1) st.anims[i](t);
+  }
+  if (st.ambientVisible && st.ambient) {
+    st.ambient.update(t);
+  }
 
   const bw = gl.drawingBufferWidth;
   const bh = gl.drawingBufferHeight;
@@ -84,20 +101,36 @@ function renderThreeFrame(st, gl, options) {
   const mapMat = new THREE.Matrix4().fromArray(rawMatrix);
   const b = st.map.getBounds();
 
-  for (let i = 0; i < st.items.length; i += 1) {
-    const it = st.items[i];
-    if (
-      it.lng < b.getWest() - 0.02 ||
-      it.lng > b.getEast() + 0.02 ||
-      it.lat < b.getSouth() - 0.02 ||
-      it.lat > b.getNorth() + 0.02
-    ) {
-      continue;
+  if (st.visible && st.topoVisible) {
+    for (let i = 0; i < st.topoItems.length; i += 1) {
+      const tile = st.topoItems[i];
+      if (boundsIntersect(tile.bounds, b)) {
+        renderGroupEntry(st, mapMat, tile);
+      }
     }
-    renderGroupEntry(st, mapMat, it);
   }
 
-  if (st.anims.length && st.map.getZoom() >= 13.5) {
+  if (st.visible) {
+    for (let i = 0; i < st.items.length; i += 1) {
+      const it = st.items[i];
+      if (
+        it.lng < b.getWest() - 0.02 ||
+        it.lng > b.getEast() + 0.02 ||
+        it.lat < b.getSouth() - 0.02 ||
+        it.lat > b.getNorth() + 0.02
+      ) {
+        continue;
+      }
+      renderGroupEntry(st, mapMat, it);
+    }
+  }
+
+  if (st.ambientVisible && st.ambient) {
+    renderGroupEntry(st, mapMat, st.ambient);
+  }
+
+  const z = st.map.getZoom();
+  if ((st.visible && st.anims.length && z >= 13.5) || (st.ambientVisible && st.ambient && z >= 12.2)) {
     st.map.triggerRepaint();
   }
 }
@@ -110,13 +143,18 @@ export function createThreeBarrancoObrasLayer(initialObras = []) {
     camera: null,
     palette: null,
     items: [],
+    topoItems: [],
+    ambient: null,
     anims: [],
     pending: initialObras,
     lastObrasRef: null,
     w: 0,
     h: 0,
     visible: true,
+    topoVisible: true,
+    ambientVisible: true,
     namesVisible: true,
+    disposed: false,
     startMs: performance.now()
   };
   const rotX = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2);
@@ -147,8 +185,23 @@ export function createThreeBarrancoObrasLayer(initialObras = []) {
     renderingMode: '3d',
     onAdd(map, gl) {
       st.map = map;
+      st.disposed = false;
       Object.assign(st, initThreeScene(map, gl));
+      st.ambient = createThreeAmbientEntry(st.palette, rotX);
+      st.scene.add(st.ambient.group);
       populate(st.pending);
+      loadTopoExport3DTiles(rotX, (entry) => {
+        if (st.disposed || !st.scene) return;
+        st.scene.add(entry.group);
+        st.topoItems.push(entry);
+        st.map?.triggerRepaint();
+      });
+    },
+    onRemove() {
+      st.disposed = true;
+      st.topoItems = [];
+      st.items = [];
+      st.ambient = null;
     },
     render(gl, matrix) {
       renderThreeFrame(st, gl, matrix);
@@ -156,6 +209,14 @@ export function createThreeBarrancoObrasLayer(initialObras = []) {
     setObras: populate,
     setVisible(vis) {
       st.visible = Boolean(vis);
+      st.map?.triggerRepaint();
+    },
+    setTopoVisible(vis) {
+      st.topoVisible = Boolean(vis);
+      st.map?.triggerRepaint();
+    },
+    setAmbientVisible(vis) {
+      st.ambientVisible = Boolean(vis);
       st.map?.triggerRepaint();
     },
     setNamesVisible(vis) {

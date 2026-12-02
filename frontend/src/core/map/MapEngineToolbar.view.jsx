@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Eye, EyeOff, Grid2x2, Layers, Map as MapIcon, PenTool, RotateCw } from 'lucide-react';
+import { Box, Building2, Car, Eye, EyeOff, Grid2x2, Layers, Map as MapIcon, PenTool, RotateCw } from 'lucide-react';
 
 function EngineSwitchGroup({ engine, onSwitchEngine }) {
   const isLeaflet = engine === 'leaflet';
@@ -81,6 +81,10 @@ export function MapEngineToolbar({
   onToggleOrbit,
   showNames,
   onToggleNames,
+  showTopo = true,
+  onToggleTopo,
+  showAmbient = true,
+  onToggleAmbient,
   showBoundaries,
   onToggleSectors,
   isDrawing,
@@ -88,6 +92,7 @@ export function MapEngineToolbar({
   layerMode,
   setLayerMode
 }) {
+  const is3DView = engine === 'maplibre' && is3D;
   return (
     <div className="absolute right-3 top-3 z-[400] flex max-w-[calc(100%-3.5rem)] flex-wrap items-center justify-end gap-1.5">
       <EngineSwitchGroup engine={engine} onSwitchEngine={onSwitchEngine} />
@@ -98,6 +103,38 @@ export function MapEngineToolbar({
           isOrbiting={isOrbiting}
           onToggleOrbit={onToggleOrbit}
         />
+      )}
+      {onToggleTopo && (
+        <button
+          type="button"
+          onClick={onToggleTopo}
+          aria-pressed={showTopo}
+          title={showTopo ? 'Ocultar maqueta urbana TopoExport de Barranco' : 'Mostrar maqueta urbana TopoExport de Barranco'}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-lg backdrop-blur-md transition ${
+            showTopo
+              ? 'border-[#38BDF8] bg-[#126EA1] text-white hover:bg-[#0A4366]'
+              : 'border-white/25 bg-[#072C45]/90 text-white/75 hover:bg-[#126EA1] hover:text-white'
+          }`}
+        >
+          <Building2 className="h-3.5 w-3.5 text-[#FFBF08]" aria-hidden="true" />
+          <span>{is3DView ? 'Ciudad 3D' : 'Planos 2D'}</span>
+        </button>
+      )}
+      {onToggleAmbient && (
+        <button
+          type="button"
+          onClick={onToggleAmbient}
+          aria-pressed={showAmbient}
+          title={showAmbient ? 'Pausar tráfico, aves y parapentes en movimiento' : 'Activar tráfico, aves y parapentes en movimiento'}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-lg backdrop-blur-md transition ${
+            showAmbient
+              ? 'border-[#22C55E] bg-[#15803D] text-white hover:bg-[#166534]'
+              : 'border-white/25 bg-[#072C45]/90 text-white/75 hover:bg-[#126EA1] hover:text-white'
+          }`}
+        >
+          <Car className="h-3.5 w-3.5 text-[#FFBF08]" aria-hidden="true" />
+          <span>En vivo</span>
+        </button>
       )}
       <button
         type="button"

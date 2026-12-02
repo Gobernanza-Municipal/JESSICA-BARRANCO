@@ -9,6 +9,11 @@ import {
   destroyBarrancoLeafletMap,
   switchLeafletLayer
 } from './leaflet.engine.js';
+import {
+  fetchTopoExport2DGeoJSON,
+  fetchTopoExportRoads2DGeoJSON
+} from './map.three.topoexport.js';
+import { createLeafletAmbientOverlay } from './map.leaflet.ambient.js';
 import { MapEngineToolbar } from './MapEngineToolbar.view.jsx';
 import {
   MapBoundaryLegend,
@@ -25,14 +30,19 @@ export function BarrancoLeafletMapView({
   markers,
   selectedId,
   onSelect,
-  routeCoords = null,
   heightClass = 'h-full min-h-[420px]',
   showLabels = true,
   onToggleLabels,
+  showTopo = true,
+  onToggleTopo,
+  showAmbient = true,
+  onToggleAmbient,
   onSwitchEngine
 }) {
   const containerRef = useRef(null);
   const instanceRef = useRef(null);
+  const topoLayerRef = useRef(null);
+  const ambientRef = useRef(null);
   const prevSelectedIdRef = useRef(selectedId);
   const isDrawingRef = useRef(false);
   const [layerMode, setLayerMode] = useState('roads');
@@ -67,10 +77,82 @@ export function BarrancoLeafletMapView({
       clearTimeout(t1);
       clearTimeout(t2);
       ro?.disconnect();
+      ambientRef.current?.destroy();
+      ambientRef.current = null;
+      topoLayerRef.current = null;
       destroyBarrancoLeafletMap(instance);
       instanceRef.current = null;
     };
   }, [draw.addPoint]);
+
+  useEffect(() => {
+    const inst = instanceRef.current;
+    if (!inst) return;
+    if (!ambientRef.current) {
+      ambientRef.current = createLeafletAmbientOverlay(inst.map);
+    }
+    ambientRef.current.setVisible(showAmbient);
+  }, [showAmbient]);
+
+  useEffect(() => {
+    const inst = instanceRef.current;
+    if (!inst) return undefined;
+    let cancelled = false;
+
+    if (!showTopo) {
+      if (topoLayerRef.current) {
+        inst.map.removeLayer(topoLayerRef.current);
+      }
+      return undefined;
+    }
+
+    if (topoLayerRef.current) {
+      topoLayerRef.current.addTo(inst.map);
+      return undefined;
+    }
+
+    Promise.all([fetchTopoExport2DGeoJSON(), fetchTopoExportRoads2DGeoJSON()]).then(([geojson, roadsGeo]) => {
+      if (cancelled || !instanceRef.current) return;
+      const canvasRenderer = L.canvas({ padding: 0.5 });
+      const group = L.layerGroup();
+
+      // Veredas (borde claro) + Pistas (asfalto oscuro) debajo de las casas
+      L.geoJSON(roadsGeo, {
+        renderer: canvasRenderer,
+        interactive: false,
+        style: () => ({ color: '#CBD5E1', weight: 8, opacity: 0.85, lineCap: 'round', lineJoin: 'round' })
+      }).addTo(group);
+
+      L.geoJSON(roadsGeo, {
+        renderer: canvasRenderer,
+        interactive: false,
+        style: () => ({ color: '#334155', weight: 4.8, opacity: 0.92, lineCap: 'round', lineJoin: 'round' })
+      }).addTo(group);
+
+      L.geoJSON(geojson, {
+        renderer: canvasRenderer,
+        interactive: false,
+        filter: (feat) => feat?.properties?.kind !== 'tile-bounds',
+        style: (feat) => {
+          const kind = feat?.properties?.kind;
+          if (kind === 'green') {
+            return { color: '#16A34A', weight: 0.6, fillColor: '#22C55E', fillOpacity: 0.28 };
+          }
+          if (kind === 'water') {
+            return { color: '#0284C7', weight: 0.6, fillColor: '#38BDF8', fillOpacity: 0.55 };
+          }
+          return { color: '#334155', weight: 0.7, fillColor: '#E2E8F0', fillOpacity: 0.58 };
+        }
+      }).addTo(group);
+
+      topoLayerRef.current = group;
+      if (showTopo) group.addTo(instanceRef.current.map);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showTopo]);
 
   useEffect(() => {
     const inst = instanceRef.current;
@@ -93,10 +175,6 @@ export function BarrancoLeafletMapView({
       }).addTo(inst.overlayGroup);
     }
 
-    if (Array.isArray(routeCoords) && routeCoords.length >= 2) {
-      L.polyline(routeCoords, { color: '#DD0E22', weight: 4.5, dashArray: '6 5', opacity: 0.9 }).addTo(inst.overlayGroup);
-    }
-
     markers.forEach((item) => {
       const isSelected = String(item.id) === String(selectedId);
       const shortName = item.nombre.length > 22 ? `${item.nombre.slice(0, 20)}…` : item.nombre;
@@ -113,7 +191,7 @@ export function BarrancoLeafletMapView({
       const mk = L.marker(item.coords, { icon }).addTo(inst.overlayGroup);
       mk.on('click', () => onSelect?.(item.id));
     });
-  }, [markers, selectedId, routeCoords, showBoundaries, showLabels, onSelect]);
+  }, [markers, selectedId, showBoundaries, showLabels, onSelect]);
 
   useEffect(() => {
     const inst = instanceRef.current;
@@ -160,6 +238,10 @@ export function BarrancoLeafletMapView({
         onSwitchEngine={onSwitchEngine}
         showNames={showLabels}
         onToggleNames={onToggleLabels}
+        showTopo={showTopo}
+        onToggleTopo={onToggleTopo}
+        showAmbient={showAmbient}
+        onToggleAmbient={onToggleAmbient}
         showBoundaries={showBoundaries}
         onToggleSectors={handleToggleSectors}
         isDrawing={isDrawing}
