@@ -17,7 +17,13 @@ export {
   BARRANCO_TOPOEXPORT_TILES
 } from './constants/geografia.js';
 
-export { OBRAS_BARRANCO } from './constants/obras.js';
+export {
+  OBRAS_BARRANCO,
+  OTRAS_OBRAS_RENDICION_2024,
+  getYoutubeId,
+  getEmbedUrl,
+  getObraCover
+} from './constants/obras.js';
 export { CIFRAS_DESTACADAS, CIFRAS_POR_SERVICIO } from './constants/cifras.js';
 export { MEDIOS_BARRANCO } from './constants/medios.js';
 

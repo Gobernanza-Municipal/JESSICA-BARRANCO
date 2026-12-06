@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, MessageSquareHeart, Send } from 'lucide-react';
 import { SOCIAL_LINKS } from '@jessica-barranco/shared';
 import { Reveal } from '../../components/Reveal.view.jsx';
@@ -34,18 +35,21 @@ export function HablemosView() {
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {SOCIAL_LINKS.map((s) => (
-                  <a
+                  <motion.a
                     key={s.id}
+                    whileHover={{ scale: 1.06, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`${s.label} (${s.handle})`}
                     aria-label={`${s.label} — ${s.handle}`}
-                    className="touch-target inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/12 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:scale-105 hover:border-[#FFBF08] hover:bg-[#FFBF08] hover:text-[#072C45]"
+                    className="touch-target inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/12 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:border-[#FFBF08] hover:bg-[#FFBF08] hover:text-[#072C45]"
                   >
                     <SocialIcon id={s.id} className="h-4 w-4 shrink-0" />
                     <span>{s.label}</span>
-                  </a>
+                  </motion.a>
                 ))}
               </div>
             </div>
@@ -126,28 +130,38 @@ export function HablemosView() {
                 </label>
               </div>
 
-              {status.text && (
-                <div
-                  role="status"
-                  className={`mt-4 flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold ${
-                    status.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                      : 'bg-red-50 text-[#DD0E22] ring-1 ring-red-200'
-                  }`}
-                >
-                  {status.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                  <span>{status.text}</span>
-                </div>
-              )}
+              <AnimatePresence mode="wait">
+                {status.text && (
+                  <motion.div
+                    key={status.text}
+                    role="status"
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24 }}
+                    className={`mt-4 flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold ${
+                      status.type === 'success'
+                        ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-red-50 text-[#DD0E22] ring-1 ring-red-200'
+                    }`}
+                  >
+                    {status.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                    <span>{status.text}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              <button
+              <motion.button
+                whileHover={{ scale: submitting ? 1 : 1.02 }}
+                whileTap={{ scale: submitting ? 1 : 0.98 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 24 }}
                 type="submit"
                 disabled={submitting}
-                className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#126EA1] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:bg-[#072C45] disabled:cursor-not-allowed disabled:opacity-60"
+                className="touch-target mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#126EA1] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition-colors hover:bg-[#072C45] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send className="h-4 w-4 text-[#FFBF08]" />
                 <span>{submitting ? 'Enviando...' : 'Enviar contacto'}</span>
-              </button>
+              </motion.button>
             </form>
           </Reveal>
         </div>

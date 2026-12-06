@@ -17,10 +17,22 @@ export const ObraSchema = z.object({
   structureType: z.string().min(2),
   resumen: z.string().min(15),
   detalle: z.string().min(20),
-  imagenPrincipal: z.string().startsWith('/media/'),
+  imagenPrincipal: z.string().startsWith('/media/').optional(),
+  imagenReferencial: z.boolean().optional(),
   antesImagenes: z.array(z.string().startsWith('/media/')).optional(),
-  galeria: z.array(z.string().startsWith('/media/')).min(1),
-  videos: z.array(z.string().startsWith('/media/')).default([])
+  galeria: z.array(z.string().startsWith('/media/')).default([]),
+  videos: z.array(z.string().startsWith('/media/')).default([]),
+  videosExternos: z
+    .array(z.object({ titulo: z.string().min(3), url: z.string().url() }))
+    .default([]),
+  fuentes: z.array(z.object({ label: z.string().min(3), url: z.string().url() })).default([]),
+  fechas: z.string().min(5).optional(),
+  resumenCorto: z.string().min(3).optional(),
+  queSeHizo: z.string().min(10).optional(),
+  porQue: z.string().min(10).optional(),
+  aQuienBeneficia: z.string().min(10).optional(),
+  destacada: z.boolean().optional(),
+  enEjecucion: z.boolean().optional()
 });
 
 export const MedioSchema = z.object({
@@ -31,7 +43,7 @@ export const MedioSchema = z.object({
   fecha: z.string().min(4),
   titulo: z.string().min(10),
   resumen: z.string().min(15),
-  imagen: z.string().startsWith('/media/'),
+  imagen: z.string().refine((v) => v.startsWith('/media/') || v.startsWith('https://'), 'Imagen local o HTTPS'),
   enlace: z.string().url()
 });
 

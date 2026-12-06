@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { HeartHandshake, Landmark, Shield } from 'lucide-react';
 import { CONOCEME_DATA, PORTAL_BRAND } from '@jessica-barranco/shared';
 import { Reveal } from '../../components/Reveal.view.jsx';
@@ -19,7 +20,11 @@ export function ConocemeView() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            <div className="relative mx-auto max-w-md overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-br from-[#126EA1] via-[#0A4366] to-[#CD621C] shadow-2xl">
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              className="relative mx-auto max-w-md overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-br from-[#126EA1] via-[#0A4366] to-[#CD621C] shadow-2xl"
+            >
               <img
                 src="/media/sendero-turistico/foto-1.png"
                 alt="Sendero Turístico de Barranco"
@@ -42,7 +47,7 @@ export function ConocemeView() {
                   2023–2026
                 </span>
               </div>
-            </div>
+            </motion.div>
           </Reveal>
 
           <Reveal delay={0.08} className="lg:col-span-7">
@@ -55,18 +60,29 @@ export function ConocemeView() {
             >
               {CONOCEME_DATA.titulo}
             </h2>
-            <div className="mt-4 h-1.5 w-24 rounded-full bg-gradient-to-r from-[#126EA1] via-[#FFBF08] to-[#CD621C]" />
+            <motion.div
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-4 h-1.5 w-24 origin-left rounded-full bg-gradient-to-r from-[#126EA1] via-[#FFBF08] to-[#CD621C]"
+            />
             <p className="mt-5 text-base leading-relaxed text-slate-700 sm:text-lg">
               {CONOCEME_DATA.biografia}
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {CONOCEME_DATA.pilares.map((pilar) => {
+              {CONOCEME_DATA.pilares.map((pilar, idx) => {
                 const Icon = PILAR_ICONS[pilar.id] || Shield;
                 return (
-                  <article
+                  <motion.article
                     key={pilar.id}
-                    className="gpu-card rounded-2xl border border-[#126EA1]/15 bg-white p-5 shadow-md"
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ y: -5, transition: { type: 'spring', stiffness: 380, damping: 24 } }}
+                    className="rounded-2xl border border-[#126EA1]/15 bg-white p-5 shadow-md transition-shadow hover:shadow-xl"
                   >
                     <div className="flex items-center justify-between">
                       <span
@@ -83,7 +99,7 @@ export function ConocemeView() {
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                       {pilar.descripcion}
                     </p>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

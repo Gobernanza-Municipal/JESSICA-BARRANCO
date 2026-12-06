@@ -41,8 +41,10 @@ describe('Validación Zod de catálogos y archivos multimedia reales', () => {
       expect(slugs.has(obra.slug)).toBe(false);
       slugs.add(obra.slug);
 
-      const mainFile = path.join(ROOT, 'frontend/public', obra.imagenPrincipal);
-      expect(fs.existsSync(mainFile)).toBe(true);
+      if (obra.imagenPrincipal) {
+        const mainFile = path.join(ROOT, 'frontend/public', obra.imagenPrincipal);
+        expect(fs.existsSync(mainFile)).toBe(true);
+      }
 
       for (const img of obra.galeria) {
         expect(fs.existsSync(path.join(ROOT, 'frontend/public', img))).toBe(true);

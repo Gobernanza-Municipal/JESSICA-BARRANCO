@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { MotionConfig } from 'motion/react';
+import { ScrollProgressView } from './components/ScrollProgress.view.jsx';
 import { PreloaderView } from './components/Preloader.view.jsx';
 import { NavbarView } from './components/Navbar.view.jsx';
 import { LegalFooterView } from './components/LegalFooter.view.jsx';
@@ -45,7 +46,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="scroll-progress-bar" aria-hidden="true" />
+      <ScrollProgressView />
       <PreloaderView />
       <NavbarView />
       <main id="contenido-principal">

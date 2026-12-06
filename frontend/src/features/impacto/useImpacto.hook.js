@@ -13,6 +13,8 @@ export function useImpacto() {
 
   return {
     obras: OBRAS_BARRANCO,
+    // Lista lateral: los 4 hitos del tablero Canva y, si se elige otro punto en el mapa, también ese.
+    destacadas: OBRAS_BARRANCO.filter((o) => o.destacada || o.id === selectedId),
     selectedId,
     selectedObra,
     setSelectedId: handleSelectAndPreview,

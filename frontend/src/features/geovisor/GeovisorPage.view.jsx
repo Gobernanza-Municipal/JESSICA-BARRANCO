@@ -8,7 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen
 } from 'lucide-react';
-import { OBRAS_BARRANCO } from '@jessica-barranco/shared';
+import { OBRAS_BARRANCO, getObraCover } from '@jessica-barranco/shared';
 import { BarrancoMapView } from '../../core/map/BarrancoMap.view.jsx';
 import { ObraModalView } from '../../components/ObraModal.view.jsx';
 
@@ -72,7 +72,7 @@ export default function GeovisorPageView() {
             <div className="flex-1 overflow-y-auto p-4">
               <div className="overflow-hidden rounded-2xl bg-[#FFFBF2] text-[#072C45] shadow-xl">
                 <img
-                  src={activeObra.imagenPrincipal}
+                  src={getObraCover(activeObra) || '/media/puente-suspiros/foto-1.png'}
                   alt={activeObra.nombre}
                   className="aspect-[16/9] w-full object-cover"
                 />
